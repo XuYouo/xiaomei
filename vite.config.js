@@ -1,36 +1,13 @@
 import { fileURLToPath, URL } from 'url';
 import { defineConfig } from 'vite';
 import { resolve } from 'path';
-import { tmpdir } from 'os';
-import { devLogger } from '@meituan-nocode/vite-plugin-dev-logger';
-import {
-  devHtmlTransformer,
-  prodHtmlTransformer,
-} from '@meituan-nocode/vite-plugin-nocode-html-transformer';
 import react from '@vitejs/plugin-react';
 
 const CHAT_VARIABLE = process.env.CHAT_VARIABLE || '';
 const PUBLIC_PATH = process.env.PUBLIC_PATH || '';
 
-const isProdEnv = process.env.NODE_ENV === 'production';
-const publicPath = (isProdEnv && CHAT_VARIABLE)
-  ? PUBLIC_PATH + '/' + CHAT_VARIABLE
-  : PUBLIC_PATH + '/';
-const outDir = (isProdEnv && CHAT_VARIABLE) ? 'build/' + CHAT_VARIABLE : 'build';
-
-async function loadPlugins() {
-  const plugins = isProdEnv
-  ? CHAT_VARIABLE
-    ? [react(), prodHtmlTransformer(CHAT_VARIABLE)]
-    : [react()]
-  : [
-      devLogger({
-        dirname: resolve(tmpdir(), '.nocode-dev-logs'),
-        maxFiles: '3d',
-      }),
-      react(),
-      devHtmlTransformer(CHAT_VARIABLE),
-    ];
+async function loadPlugins(isProdEnv) {
+  const plugins = [react()];
 
   if (process.env.NOCODE_COMPILER_PATH) {
     const { componentCompiler } = await import(process.env.NOCODE_COMPILER_PATH);
@@ -40,8 +17,13 @@ async function loadPlugins() {
 }
 
 // https://vitejs.dev/config/
-export default defineConfig(async () => {
-  const plugins = await loadPlugins();
+export default defineConfig(async ({ command }) => {
+  const isProdEnv = command === 'build';
+  const plugins = await loadPlugins(isProdEnv);
+  const publicPath = (isProdEnv && CHAT_VARIABLE)
+    ? PUBLIC_PATH + '/' + CHAT_VARIABLE
+    : PUBLIC_PATH + '/';
+  const outDir = (isProdEnv && CHAT_VARIABLE) ? 'build/' + CHAT_VARIABLE : 'build';
   
   return {
     server: {
@@ -49,6 +31,12 @@ export default defineConfig(async () => {
       port: '8080',
       hmr: {
         overlay: false,
+      },
+      proxy: {
+        '/api': {
+          target: 'http://localhost:3001',
+          changeOrigin: true,
+        },
       },
     },
     plugins,

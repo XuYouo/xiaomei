@@ -1,26 +1,41 @@
 import React, { useState } from 'react';
 import Layout from './components/Layout';
+import Dashboard from './components/Dashboard';
 import ProjectManagement from './components/ProjectManagement';
 import APIConfiguration from './components/APIConfiguration';
 import QualityReport from './components/QualityReport';
+import CalibrationPlaceholder from './components/CalibrationPlaceholder';
 
 function App() {
   const [currentPage, setCurrentPage] = useState('projects');
+  const [activeProjectId, setActiveProjectId] = useState(null);
 
   const renderCurrentPage = () => {
     switch (currentPage) {
       case 'dashboard':
-        return <div className="text-center py-12 text-slate-500">仪表盘功能开发中...</div>;
+        return <Dashboard />;
       case 'projects':
-        return <ProjectManagement />;
+        return (
+          <ProjectManagement
+            activeProjectId={activeProjectId}
+            onSelectProject={setActiveProjectId}
+            onOpenReport={() => setCurrentPage('reports')}
+          />
+        );
       case 'api-config':
         return <APIConfiguration />;
       case 'reports':
-        return <QualityReport />;
+        return <QualityReport activeProjectId={activeProjectId} onBackToProjects={() => setCurrentPage('projects')} />;
       case 'calibration':
-        return <div className="text-center py-12 text-slate-500">标注校准功能开发中...</div>;
+        return <CalibrationPlaceholder />;
       default:
-        return <ProjectManagement />;
+        return (
+          <ProjectManagement
+            activeProjectId={activeProjectId}
+            onSelectProject={setActiveProjectId}
+            onOpenReport={() => setCurrentPage('reports')}
+          />
+        );
     }
   };
 
